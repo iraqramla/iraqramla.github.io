@@ -1,1 +1,1092 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>نظام إدارة صالة ألعاب وكافيه + الفواتير</title>
+<style>
+  :root{
+    --bg:#0d0a1a;
+    --bg-soft:#141129;
+    --card:#181336;
+    --card-2:#1f1847;
+    --txt:#f5f3ff;
+    --muted:#c9c4f1;
+    --accent:#9b5cff;
+    --accent-2:#7a3cff;
+    --accent-3:#c69bff;
+    --ok:#28c76f;
+    --warn:#fbbf24;
+    --bad:#ef4444;
+    --shadow:0 10px 30px rgba(0,0,0,.35), inset 0 0 0 1px rgba(255,255,255,.04);
+  }
+  [data-theme="light"]{
+    --bg:#faf7ff;
+    --bg-soft:#f1eaff;
+    --card:#ffffff;
+    --card-2:#f7f2ff;
+    --txt:#140a33;
+    --muted:#5b4d85;
+    --accent:#7a3cff;
+    --accent-2:#9b5cff;
+    --accent-3:#5c2aff;
+    --shadow:0 10px 30px rgba(33,18,61,.08), inset 0 0 0 1px rgba(20,10,51,.06);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;background:radial-gradient(1200px 1200px at 120% -20%,rgba(155,92,255,.20),transparent 60%),
+    radial-gradient(1200px 1200px at -20% 120%,rgba(124,58,237,.18),transparent 60%), var(--bg);
+    color:var(--txt); font:15px/1.6 system-ui, -apple-system, Segoe UI, Roboto, "Noto Kufi Arabic", "Tajawal", Arial;
+  }
+  .wave{
+    position:fixed; inset:auto 0 0 0; height:220px; pointer-events:none; opacity:.35; filter:blur(1px);
+    background:
+      radial-gradient(60% 120% at 10% 100%,rgba(155,92,255,.5),transparent 70%),
+      radial-gradient(50% 100% at 90% 100%,rgba(124,58,237,.5),transparent 70%);
+    mask: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none" viewBox="0 0 1200 120"><path fill="white" d="M0,0V46.29c47.79,22.2,103.59,32.17,158,28,70.36-5.37,136.33-33.31,206.8-37.47C438.64,32.07,512.34,53,583,72.05c69.24,18.67,138.75,27.09,209.4,7.88,36-9.62,70.06-24.87,104.45-40.52C1037,13.77,1088.26-1.21,1140,1.68c33.29,1.84,60,9.24,60,9.24V0Z"/></svg>') bottom/100% 100% repeat-x;
+    animation:float 8s ease-in-out infinite alternate;
+  }
+  header{
+    position:sticky; top:0; z-index:50; backdrop-filter:saturate(140%) blur(10px);
+    background:linear-gradient(180deg, rgba(15,11,37,.95), rgba(15,11,37,.6));
+    border-bottom:1px solid rgba(255,255,255,.06);
+  }
+  .topbar{ display:flex; gap:12px; align-items:center; padding:10px 16px; }
+  .brand{ display:flex; align-items:center; gap:10px; font-weight:800; letter-spacing:.3px; color:var(--txt); }
+  .brand-badge{ width:36px;height:36px;border-radius:10px;
+    background:conic-gradient(from 140deg at 50% 50%, var(--accent), var(--accent-2), var(--accent-3), var(--accent));
+    box-shadow:0 10px 25px rgba(155,92,255,.35), inset 0 0 0 2px rgba(255,255,255,.08);
+  }
+  .spacer{flex:1}
+  .top-actions{display:flex; gap:8px; align-items:center}
+  .btn{
+    border:none; background:linear-gradient(135deg, var(--accent), var(--accent-2));
+    color:white; padding:10px 14px; border-radius:12px; cursor:pointer; font-weight:700;
+    box-shadow:0 8px 18px rgba(124,58,237,.35), inset 0 0 0 1px rgba(255,255,255,.08);
+    transition:.2s transform ease,.2s opacity ease,.2s box-shadow ease;
+  }
+  .btn.ghost{
+    background:linear-gradient(135deg, rgba(255,255,255,.06), rgba(255,255,255,.02));
+    color:var(--txt); box-shadow:var(--shadow);
+  }
+  .btn:active{transform:translateY(1px)}
+  .btn.small{padding:7px 10px; font-weight:600; border-radius:10px}
+  .chip{display:inline-flex; align-items:center; gap:6px; padding:6px 10px; border-radius:999px;
+    background:linear-gradient(135deg, rgba(255,255,255,.08), rgba(255,255,255,.02));
+    box-shadow:var(--shadow); color:var(--muted); font-weight:600; font-size:12px}
+  .danger{background:linear-gradient(135deg, rgba(239,68,68,.2), rgba(239,68,68,.08)); color:#ffd9d9}
+  main{display:grid; grid-template-columns:260px 1fr; gap:16px; padding:16px; max-width:1400px; margin:0 auto}
+  nav{
+    position:sticky; top:64px; align-self:start; background:linear-gradient(180deg, var(--card), var(--card-2));
+    border-radius:16px; padding:12px; box-shadow:var(--shadow);
+  }
+  nav button{
+    width:100%; text-align:right; margin:4px 0; background:transparent; color:var(--txt);
+    border:none; padding:12px; border-radius:10px; cursor:pointer; font-weight:700;
+  }
+  nav button.active, nav button:hover{
+    background:linear-gradient(135deg, rgba(155,92,255,.25), rgba(124,58,237,.15));
+    box-shadow:0 8px 20px rgba(124,58,237,.25), inset 0 0 0 1px rgba(255,255,255,.06);
+  }
+  section{
+    display:none; padding:16px; background:linear-gradient(180deg, var(--card), var(--card-2));
+    border-radius:16px; box-shadow:var(--shadow); min-height:68vh;
+  }
+  section.active{display:block}
+  h2{margin:0 0 16px 0; font-size:22px}
+  .grid{display:grid; gap:12px}
+  .grid.cols-2{grid-template-columns:repeat(2,1fr)}
+  .grid.cols-3{grid-template-columns:repeat(3,1fr)}
+  .grid.cols-4{grid-template-columns:repeat(4,1fr)}
+  @media(max-width:1000px){ main{grid-template-columns:1fr} .grid.cols-4,.grid.cols-3{grid-template-columns:repeat(2,1fr)} }
+  @media(max-width:640px){ .grid.cols-2,.grid.cols-3,.grid.cols-4{grid-template-columns:1fr} }
+  .card{background:linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02));
+    border-radius:14px; padding:12px; box-shadow:var(--shadow)}
+  .row{display:flex; gap:10px; align-items:center; flex-wrap:wrap}
+  input,select,textarea{
+    width:100%; background:rgba(255,255,255,.06); color:var(--txt); border:1px solid rgba(255,255,255,.08);
+    padding:10px 12px; border-radius:12px; outline:none
+  }
+  input[type="number"]{appearance:textfield}
+  table{width:100%; border-collapse:collapse}
+  th,td{padding:10px; text-align:right; border-bottom:1px dashed rgba(255,255,255,.08)}
+  tr:hover td{background:rgba(255,255,255,.03)}
+  .right{margin-inline-start:auto}
+  .muted{color:var(--muted)}
+  .pill{display:inline-block; padding:2px 8px; border-radius:999px; background:rgba(255,255,255,.08); font-size:12px}
+  .price{font-weight:800}
+  .hidden{display:none !important}
+  canvas{width:100%; height:220px; background:linear-gradient(180deg, rgba(255,255,255,.03), transparent); border-radius:12px}
+  /* Modal */
+  .modal{position:fixed; inset:0; display:none; align-items:center; justify-content:center; background:rgba(0,0,0,.5); z-index:99}
+  .modal.active{display:flex}
+  .modal .box{width:min(900px, 96vw); max-height:92vh; overflow:auto; background:linear-gradient(180deg, var(--card), var(--card-2)); border-radius:16px; box-shadow:var(--shadow); padding:14px}
+  @media print{
+    body{background:white; color:black}
+    header,nav,section:not(#printArea){display:none !important}
+    #printArea{display:block !important}
+  }
+</style>
+</head>
+<body>
+  <div class="wave"></div>
+  <header>
+    <div class="topbar">
+      <div class="brand">
+        <div class="brand-badge"></div>
+        <div>
+          <div id="storeNameHead">متجري</div>
+          <div class="muted" style="font-size:12px">نظام إدارة صالة ألعاب + كافيه (أوفلاين)</div>
+        </div>
+      </div>
+      <span class="chip">الطلبات اليوم: <strong id="todayOrders">0</strong></span>
+      <span class="chip">أرباح اليوم: <strong id="todayProfit">0</strong> د.ع</span>
+      <span class="chip">الوضع: <strong id="themeLabel">ليلي</strong></span>
+      <div class="spacer"></div>
+      <div class="top-actions">
+        <button class="btn small" id="toggleTheme">تبديل الوضع</button>
+        <button class="btn small ghost" id="quickSellBtn">بيع سريع</button>
+      </div>
+    </div>
+  </header>
+  <main>
+    <nav>
+      <button data-target="dash" class="active">لوحة التحكم</button>
+      <button data-target="products">إدارة المنتجات</button>
+      <button data-target="expenses">إدارة المصاريف</button>
+      <button data-target="rooms">صالات الألعاب</button>
+      <button data-target="pos">نقاط البيع POS</button>
+      <button data-target="invoices">الفواتير</button>
+      <button data-target="reports">التقارير</button>
+      <button data-target="settings">الإعدادات</button>
+    </nav>
+
+    <!-- Dashboard -->
+    <section id="dash" class="active">
+      <h2>لوحة التحكم</h2>
+      <div class="grid cols-4">
+        <div class="card"><div class="muted">أرباح اليوم</div><div class="price" id="kpiProfitDay">0 د.ع</div></div>
+        <div class="card"><div class="muted">أرباح هذا الشهر</div><div class="price" id="kpiProfitMonth">0 د.ع</div></div>
+        <div class="card"><div class="muted">عدد الطلبات اليوم</div><div class="price" id="kpiOrdersDay">0</div></div>
+        <div class="card"><div class="muted">قنوات الدفع (اليوم)</div><div id="paymentChannelsToday" class="row" style="gap:6px; flex-wrap:wrap"></div></div>
+      </div>
+      <div class="grid cols-2" style="margin-top:12px">
+        <div class="card">
+          <div class="row"><strong>المبيعات اليومية / هذا الشهر</strong><span class="muted right" id="monthName"></span></div>
+          <canvas id="salesChart" height="220"></canvas>
+        </div>
+        <div class="card">
+          <div class="row"><strong>الأكثر والأقل مبيعاً (30 يوماً)</strong><input id="searchTop" class="right" placeholder="بحث..."></div>
+          <table><thead><tr><th>المنتج</th><th>الكمية</th><th>الإيراد</th></tr></thead><tbody id="topProducts"></tbody></table>
+          <div class="row" style="margin-top:6px">
+            <span class="pill">الأعلى مبيعاً: <b id="bestName">—</b></span>
+            <span class="pill">الأقل مبيعاً: <b id="worstName">—</b></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Products -->
+    <section id="products">
+      <h2>إدارة المنتجات</h2>
+      <div class="grid cols-2">
+        <div class="card">
+          <div class="row"><strong>إضافة / تعديل منتج</strong></div>
+          <div class="grid cols-2"><input id="pName" placeholder="اسم المنتج"><input id="pPrice" type="number" placeholder="السعر (د.ع)"></div>
+          <div class="grid cols-2">
+            <input id="pCost" type="number" placeholder="التكلفة (اختياري)"/>
+            <select id="pActive"><option value="true">نشط</option><option value="false">مؤرشف</option></select>
+          </div>
+          <textarea id="pDesc" rows="2" placeholder="الوصف"></textarea>
+          <div class="row"><button class="btn" id="saveProduct">حفظ</button><button class="btn ghost" id="resetProduct">تفريغ</button><span id="editProductId" class="muted"></span></div>
+        </div>
+        <div class="card">
+          <div class="row"><strong>المنتجات</strong><input id="productSearch" class="right" placeholder="بحث سريع"><select id="productFilter"><option value="all">الكل</option><option value="active">نشط</option><option value="archived">مؤرشف</option></select></div>
+          <table><thead><tr><th>#</th><th>الاسم</th><th>السعر</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody id="productTable"></tbody></table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Expenses -->
+    <section id="expenses">
+      <h2>إدارة المصاريف</h2>
+      <div class="grid cols-2">
+        <div class="card">
+          <div class="grid cols-2"><input id="exDesc" placeholder="وصف المصروف"><input id="exAmt" type="number" placeholder="المبلغ (د.ع)"></div>
+          <div class="grid cols-2"><input id="exCat" placeholder="التصنيف (اختياري)"><input id="exDate" type="datetime-local"></div>
+          <div class="row"><button class="btn" id="addExpense">إضافة مصروف</button><button class="btn ghost" id="exportExpenses">تصدير CSV</button></div>
+        </div>
+        <div class="card">
+          <div class="row"><strong>سجل المصاريف</strong><input id="expenseSearch" class="right" placeholder="بحث..."></div>
+          <table><thead><tr><th>التاريخ</th><th>التصنيف</th><th>الوصف</th><th>المبلغ</th><th></th></tr></thead><tbody id="expenseTable"></tbody></table>
+          <div class="row" style="margin-top:8px"><span class="pill">إجمالي المصروفات: <b id="totalExpenses">0</b> د.ع</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Rooms -->
+    <section id="rooms">
+      <h2>إدارة صالات الألعاب</h2>
+      <div class="grid cols-2">
+        <div class="card">
+          <div class="row"><strong>إضافة جهاز</strong></div>
+          <div class="grid cols-2"><input id="devName" placeholder="اسم الجهاز (مثال: PS5-1)"><select id="devType"><option>كمبيوتر</option><option>PlayStation</option><option>Xbox</option><option>سويتش</option><option>أخرى</option></select></div>
+          <div class="grid cols-2"><input id="devRate" type="number" placeholder="سعر الساعة (د.ع)"><input id="devCost" type="number" placeholder="تكلفة الساعة (اختياري)"></div>
+          <div class="row"><button class="btn" id="addDevice">إضافة</button></div>
+        </div>
+        <div class="card">
+          <div class="row"><strong>الأجهزة والجلسات</strong><input id="roomSearch" class="right" placeholder="بحث..."></div>
+          <table><thead><tr><th>الجهاز</th><th>النوع</th><th>سعر/ساعة</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody id="devicesTable"></tbody></table>
+          <div style="margin-top:8px">
+            <strong>الجلسات النشطة</strong>
+            <table><thead><tr><th>الجهاز</th><th>بدأت</th><th>المدة</th><th>متوقع (د.ع)</th><th>إيقاف</th></tr></thead><tbody id="activeSessions"></tbody></table>
+          </div>
+          <div style="margin-top:8px">
+            <strong>الجلسات المنتهية (اليوم)</strong>
+            <table><thead><tr><th>الجهاز</th><th>المـدة</th><th>الإيراد</th><th>الربح</th></tr></thead><tbody id="endedSessions"></tbody></table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- POS -->
+    <section id="pos">
+      <h2>نقاط البيع (POS)</h2>
+      <div class="grid cols-2">
+        <div class="card">
+          <div class="row"><strong>قائمة المنتجات</strong><input id="posSearch" class="right" placeholder="بحث سريع"></div>
+          <div id="posList" class="grid cols-2"></div>
+        </div>
+        <div class="card">
+          <div class="row"><strong>السلة</strong></div>
+          <table><thead><tr><th>المنتج</th><th>السعر</th><th>الكمية</th><th>الإجمالي</th><th></th></tr></thead><tbody id="cartTable"></tbody></table>
+          <div class="grid cols-2" style="margin-top:8px">
+            <select id="discountType"><option value="none">بدون خصم</option><option value="flat">خصم ثابت</option><option value="percent">خصم نسبة %</option></select>
+            <input id="discountValue" type="number" placeholder="قيمة الخصم">
+          </div>
+          <div class="grid cols-2" style="margin-top:8px">
+            <select id="paymentMethod"><option>نقدًا</option><option>بطاقة</option><option>محفظة</option></select>
+            <input id="posNotes" placeholder="ملاحظة للفاتورة (اختياري)">
+          </div>
+          <div class="row" style="margin-top:8px">
+            <span class="pill">المجموع: <b id="cartSubtotal">0</b> د.ع</span>
+            <span class="pill">الخصم: <b id="cartDiscount">0</b> د.ع</span>
+            <span class="pill">الإجمالي: <b id="cartTotal">0</b> د.ع</span>
+            <span class="pill">الربح الحقيقي: <b id="cartProfit">0</b> د.ع</span>
+            <span class="spacer"></span>
+            <button class="btn" id="checkout">دفع وطباعة</button>
+            <button class="btn ghost" id="clearCart">تفريغ السلة</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Invoices -->
+    <section id="invoices">
+      <h2>الفواتير</h2>
+      <div class="grid cols-3">
+        <div class="card">
+          <div class="row"><strong>بحث وتصفية</strong></div>
+          <input id="invSearch" placeholder="بحث برقم الفاتورة / المنتج / الجهاز">
+          <div class="grid cols-2">
+            <input id="invFrom" type="date"><input id="invTo" type="date">
+          </div>
+          <div class="grid cols-2">
+            <select id="invType"><option value="all">الكل</option><option value="pos">POS</option><option value="gaming">جلسة</option></select>
+            <select id="invPay"><option value="all">كل طرق الدفع</option><option>نقدًا</option><option>بطاقة</option><option>محفظة</option></select>
+          </div>
+          <div class="row" style="margin-top:6px">
+            <button class="btn small" id="invRun">تحديث</button>
+            <button class="btn small ghost" id="invExportCSV">تصدير CSV</button>
+            <button class="btn small ghost" id="invExportJSON">تصدير JSON</button>
+          </div>
+        </div>
+        <div class="card" style="grid-column: span 2">
+          <div class="row"><strong>كل الفواتير</strong><span class="right pill">عدد: <b id="invCount">0</b></span></div>
+          <table><thead><tr><th>#</th><th>التاريخ</th><th>النوع</th><th>الإجمالي</th><th>الربح</th><th>الدفع</th><th>إجراءات</th></tr></thead><tbody id="invTable"></tbody></table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Reports -->
+    <section id="reports">
+      <h2>التقارير</h2>
+      <div class="grid cols-3">
+        <div class="card">
+          <div class="row"><strong>مرشح التاريخ</strong></div>
+          <div class="grid cols-2"><input id="repFrom" type="date"><input id="repTo" type="date"></div>
+          <div class="row" style="margin-top:6px">
+            <button class="btn small" id="runReport">تحديث</button>
+            <button class="btn small ghost" id="exportSales">تصدير المبيعات CSV</button>
+            <button class="btn small ghost" id="exportAll">تصدير الكل (JSON)</button>
+          </div>
+        </div>
+        <div class="card">
+          <strong>المبيعات</strong>
+          <table><thead><tr><th>التاريخ</th><th>النوع</th><th>القيمة</th><th>الربح</th><th>الدفع</th></tr></thead><tbody id="repSales"></tbody></table>
+        </div>
+        <div class="card">
+          <strong>المصاريف</strong>
+          <table><thead><tr><th>التاريخ</th><th>التصنيف</th><th>الوصف</th><th>المبلغ</th></tr></thead><tbody id="repExpenses"></tbody></table>
+        </div>
+      </div>
+      <div class="grid cols-2" style="margin-top:12px">
+        <div class="card">
+          <strong>الأكثر/الأقل مبيعاً</strong>
+          <table><thead><tr><th>المنتج</th><th>كمية</th><th>إيراد</th></tr></thead><tbody id="repTop"></tbody></table>
+        </div>
+        <div class="card">
+          <strong>ملخص الأرباح</strong>
+          <div class="row" style="margin-top:6px">
+            <span class="pill">إجمالي المبيعات: <b id="sumSales">0</b> د.ع</span>
+            <span class="pill">إجمالي المصاريف: <b id="sumExp">0</b> د.ع</span>
+            <span class="pill">صافي الربح: <b id="sumProfit">0</b> د.ع</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Settings -->
+    <section id="settings">
+      <h2>الإعدادات</h2>
+      <div class="grid cols-2">
+        <div class="card">
+          <strong>عام</strong>
+          <input id="storeName" placeholder="اسم المتجر">
+          <div class="row" style="margin-top:6px"><button class="btn small" id="saveSettings">حفظ</button></div>
+        </div>
+        <div class="card">
+          <strong>نسخ احتياطي</strong>
+          <div class="row" style="margin-top:6px">
+            <button class="btn small" id="backupJSON">تصدير JSON</button>
+            <input id="restoreFile" type="file" accept="application/json" class="right">
+            <button class="btn small ghost" id="restoreJSON">استرجاع</button>
+          </div>
+          <div class="muted" style="margin-top:8px">يتم حفظ كل شيء محليًا داخل المتصفح.</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="printArea" class="hidden"></section>
+
+    <!-- Modal for invoice edit/view -->
+    <div id="invoiceModal" class="modal">
+      <div class="box">
+        <div class="row">
+          <strong>تعديل/عرض فاتورة</strong>
+          <span class="spacer"></span>
+          <button class="btn small ghost" id="closeInvoice">إغلاق</button>
+        </div>
+        <div class="grid cols-2" style="margin-top:8px">
+          <div class="card">
+            <div class="grid cols-2">
+              <div>
+                <label class="muted">رقم الفاتورة</label>
+                <input id="invEditNo" readonly>
+              </div>
+              <div>
+                <label class="muted">نوع الفاتورة</label>
+                <select id="invEditType"><option value="pos">POS</option><option value="gaming">جلسة</option></select>
+              </div>
+            </div>
+            <div class="grid cols-2">
+              <div>
+                <label class="muted">التاريخ والوقت</label>
+                <input id="invEditDate" type="datetime-local">
+              </div>
+              <div>
+                <label class="muted">طريقة الدفع</label>
+                <select id="invEditPay"><option>نقدًا</option><option>بطاقة</option><option>محفظة</option></select>
+              </div>
+            </div>
+            <div class="grid cols-2">
+              <div>
+                <label class="muted">نوع الخصم</label>
+                <select id="invEditDiscType"><option value="none">بدون خصم</option><option value="flat">خصم ثابت</option><option value="percent">خصم نسبة %</option></select>
+              </div>
+              <div>
+                <label class="muted">قيمة الخصم</label>
+                <input id="invEditDiscVal" type="number" step="1" min="0">
+              </div>
+            </div>
+            <div>
+              <label class="muted">ملاحظات</label>
+              <input id="invEditNotes">
+            </div>
+          </div>
+          <div class="card">
+            <div class="row"><strong>ملخص</strong></div>
+            <div class="row" style="margin-top:6px">
+              <span class="pill">الإجمالي قبل الخصم: <b id="invEditSubtotal">0</b> د.ع</span>
+              <span class="pill">الخصم: <b id="invEditDiscount">0</b> د.ع</span>
+              <span class="pill">الإجمالي: <b id="invEditTotal">0</b> د.ع</span>
+              <span class="pill">الربح: <b id="invEditProfit">0</b> د.ع</span>
+            </div>
+            <div class="row" style="margin-top:8px">
+              <button class="btn small" id="invSave">حفظ التعديلات</button>
+              <button class="btn small ghost" id="invReprint">إعادة طباعة</button>
+            </div>
+          </div>
+        </div>
+        <div class="card" style="margin-top:8px">
+          <div class="row">
+            <strong>عناصر الفاتورة</strong>
+            <span class="spacer"></span>
+            <button class="btn small" id="invAddItem">إضافة عنصر</button>
+          </div>
+          <table>
+            <thead><tr><th>الاسم</th><th>سعر الوحدة</th><th>تكلفة الوحدة</th><th>الكمية</th><th>الإجمالي</th><th></th></tr></thead>
+            <tbody id="invItemsTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </main>
+
+<script>
+/* ========= Utilities & State ========= */
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+const fmt = n => (n||0).toLocaleString('ar-IQ');
+const todayISO = () => new Date().toISOString();
+const dateOnly = d => new Date(d).toISOString().slice(0,10);
+const uid = () => Math.random().toString(36).slice(2,10);
+const KEY='gcafe-app-v2-invoices';
+
+const initialState = {
+  storeName:'صالة الألعاب والكافيه',
+  theme:'dark',
+  products:[],
+  expenses:[],
+  devices:[],
+  sessions:[],
+  sales:[],
+  invoiceSeq:1
+};
+let DB = load();
+function load(){ try{ return JSON.parse(localStorage.getItem(KEY)) || structuredClone(initialState); }catch{ return structuredClone(initialState)} }
+function save(){ localStorage.setItem(KEY, JSON.stringify(DB)); renderAll(); }
+
+/* ========= Navigation ========= */
+$$('nav button').forEach(b=>{
+  b.onclick=()=>{ $$('.active').forEach(x=>x.classList.remove('active')); b.classList.add('active'); $('#'+b.dataset.target).classList.add('active'); if(b.dataset.target==='dash'){drawChart()} };
+});
+
+/* ========= Theme ========= */
+function applyTheme(){
+  document.documentElement.setAttribute('data-theme', DB.theme==='light'?'light':'dark');
+  $('#themeLabel').textContent = DB.theme==='light'?'نهاري':'ليلي';
+}
+$('#toggleTheme').onclick=()=>{ DB.theme = DB.theme==='light'?'dark':'light'; save(); };
+applyTheme();
+
+/* ========= Header KPIs ========= */
+function refreshHeader(){
+  $('#storeNameHead').textContent = DB.storeName || 'متجري';
+  const today = dateOnly(new Date());
+  const ordersToday = DB.sales.filter(s=>dateOnly(s.date)===today).length;
+  $('#todayOrders').textContent = ordersToday;
+  const profitToday = DB.sales.filter(s=>dateOnly(s.date)===today).reduce((a,s)=>a+s.profit,0) - DB.expenses.filter(e=>dateOnly(e.date)===today).reduce((a,e)=>a+Number(e.amount||0),0);
+  $('#todayProfit').textContent = fmt(Math.round(profitToday));
+}
+refreshHeader();
+
+/* ========= Dashboard Chart ========= */
+function monthDays(year, month){ return new Date(year, month+1, 0).getDate(); }
+function drawChart(){
+  const c = $('#salesChart'); const ctx = c.getContext('2d'); const now = new Date();
+  const y=now.getFullYear(), m=now.getMonth(); const days = monthDays(y,m);
+  const values = Array.from({length:days},(_,i)=>{
+    const d = new Date(y,m,i+1).toISOString().slice(0,10);
+    return DB.sales.filter(s=>dateOnly(s.date)===d).reduce((a,s)=>a+s.total,0);
+  });
+  $('#monthName').textContent = now.toLocaleDateString('ar-IQ',{month:'long', year:'numeric'});
+  const W=c.width= c.clientWidth*2, H=c.height=220*2; const pad=40; const bw=(W-pad*2)/days;
+  const max=Math.max(...values, 10);
+  const ctxClear=()=>ctx.clearRect(0,0,W,H); ctxClear();
+  ctx.font='24px system-ui'; ctx.fillStyle='rgba(255,255,255,.6)';
+  values.forEach((v,i)=>{
+    const h = (H-pad*2)*(v/max);
+    const x = pad + i*bw + 6, y = H-pad - h;
+    const grad = ctx.createLinearGradient(0,y,0,H);
+    grad.addColorStop(0,'#c69bff'); grad.addColorStop(.5,'#9b5cff'); grad.addColorStop(1,'#7a3cff');
+    ctx.fillStyle=grad; ctx.fillRect(x, y, bw-12, h);
+  });
+  ctx.strokeStyle='rgba(255,255,255,.15)'; ctx.beginPath(); ctx.moveTo(pad,H-pad); ctx.lineTo(W-pad,H-pad); ctx.stroke();
+}
+function dashboardKPIs(){
+  const now=new Date(); const m=now.getMonth(), y=now.getFullYear(); const today=dateOnly(now);
+  const monthSales = DB.sales.filter(s=>{const d=new Date(s.date); return d.getMonth()===m && d.getFullYear()===y});
+  const profitMonth = monthSales.reduce((a,s)=>a+s.profit,0) - DB.expenses.filter(e=>{const d=new Date(e.date); return d.getMonth()===m && d.getFullYear()===y}).reduce((a,e)=>a+Number(e.amount||0),0);
+  $('#kpiProfitMonth').textContent = fmt(Math.round(profitMonth))+' د.ع';
+  const profitDay = DB.sales.filter(s=>dateOnly(s.date)===today).reduce((a,s)=>a+s.profit,0) - DB.expenses.filter(e=>dateOnly(e.date)===today).reduce((a,e)=>a+Number(e.amount||0),0);
+  $('#kpiProfitDay').textContent = fmt(Math.round(profitDay))+' د.ع';
+  $('#kpiOrdersDay').textContent = DB.sales.filter(s=>dateOnly(s.date)===today).length;
+  const channels = DB.sales.filter(s=>dateOnly(s.date)===today).reduce((m,s)=>{m[s.paymentMethod]=(m[s.paymentMethod]||0)+s.total; return m;},{ });
+  const wrap = $('#paymentChannelsToday'); wrap.innerHTML='';
+  Object.entries(channels).forEach(([k,v])=>{
+    const span = document.createElement('span'); span.className='chip'; span.innerHTML=`${k}: <b>${fmt(Math.round(v))}</b>`; wrap.appendChild(span);
+  });
+}
+
+/* ========= Top products ========= */
+function dashboardTopProducts(){
+  const days30 = new Date(Date.now()-30*864e5);
+  const stats={};
+  DB.sales.filter(s=>new Date(s.date)>=days30).forEach(s=>{
+    (s.items||[]).forEach(it=>{
+      if(!stats[it.name]) stats[it.name]={qty:0,rev:0};
+      stats[it.name].qty += it.qty; stats[it.name].rev += it.qty*it.unitPrice;
+    });
+  });
+  const list = Object.entries(stats).map(([name,v])=>({name,qty:v.qty,rev:v.rev}));
+  const search = $('#searchTop').value?.trim()||'';
+  const filtered = list.filter(x=>x.name.includes(search)).sort((a,b)=>b.qty-a.qty);
+  const tbody=$('#topProducts'); tbody.innerHTML='';
+  filtered.forEach(r=>{
+    const tr=document.createElement('tr'); tr.innerHTML=`<td>${r.name}</td><td>${fmt(r.qty)}</td><td>${fmt(r.rev)} د.ع</td>`; tbody.appendChild(tr);
+  });
+  if(list.length){
+    const best = list.reduce((a,b)=> a.qty>b.qty?a:b);
+    const worst = list.reduce((a,b)=> a.qty<b.qty?a:b);
+    $('#bestName').textContent = best.name; $('#worstName').textContent = worst.name;
+  } else { $('#bestName').textContent='—'; $('#worstName').textContent='—'; }
+}
+
+/* ========= Products ========= */
+let editingProductId=null;
+function refreshProducts(){
+  const q = ($('#productSearch').value||'').trim();
+  const f = $('#productFilter').value||'all';
+  const rows = DB.products.filter(p=>{
+    if(f==='active' && !p.active) return false;
+    if(f==='archived' && p.active) return false;
+    return p.name.includes(q) || (p.desc||'').includes(q);
+  });
+  const tb = $('#productTable'); tb.innerHTML='';
+  rows.forEach((p,i)=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML = `
+      <td>${i+1}</td>
+      <td>${p.name}</td>
+      <td>${fmt(p.price)} د.ع ${p.cost?`<span class="muted">/ كلفة ${fmt(p.cost)}</span>`:''}</td>
+      <td>${p.active?'<span class="pill">نشط</span>':'<span class="pill">مؤرشف</span>'}</td>
+      <td class="row">
+        <button class="btn small ghost" data-edit="${p.id}">تعديل</button>
+        <button class="btn small danger" data-del="${p.id}">حذف</button>
+        <button class="btn small" data-quick="${p.id}">بيع سريع</button>
+      </td>`;
+    tb.appendChild(tr);
+  });
+  tb.querySelectorAll('[data-edit]').forEach(b=>{
+    b.onclick=()=>{ const p=DB.products.find(x=>x.id===b.dataset.edit); if(!p) return;
+      editingProductId=p.id; $('#pName').value=p.name; $('#pDesc').value=p.desc||''; $('#pPrice').value=p.price; $('#pCost').value=p.cost||''; $('#pActive').value=String(!!p.active); $('#editProductId').textContent='تعديل: '+p.name; };
+  });
+  tb.querySelectorAll('[data-del]').forEach(b=>{
+    b.onclick=()=>{ if(confirm('حذف المنتج؟')){ DB.products=DB.products.filter(x=>x.id!==b.dataset.del); save(); } };
+  });
+  tb.querySelectorAll('[data-quick]').forEach(b=>{
+    b.onclick=()=>{ const p=DB.products.find(x=>x.id===b.dataset.quick); if(!p) return; addToCart(p.id); $('nav button[data-target="pos"]').click(); };
+  });
+}
+$('#saveProduct').onclick=()=>{
+  const name=$('#pName').value.trim(); const price=Number($('#pPrice').value||0);
+  if(!name || price<=0){ alert('ادخل اسم وسعر صحيح'); return; }
+  const prod = { id: editingProductId || uid(), name, desc: $('#pDesc').value.trim(), price, cost: Number($('#pCost').value||0)||0, active: $('#pActive').value==='true' };
+  if(editingProductId){ DB.products = DB.products.map(p=>p.id===editingProductId?prod:p); } else { DB.products.push(prod); }
+  editingProductId=null; $('#pName').value=$('#pDesc').value=$('#pPrice').value=$('#pCost').value=''; $('#pActive').value='true'; $('#editProductId').textContent='';
+  save();
+};
+$('#resetProduct').onclick=()=>{ editingProductId=null; $('#pName').value=$('#pDesc').value=$('#pPrice').value=$('#pCost').value=''; $('#pActive').value='true'; $('#editProductId').textContent=''; };
+$('#productSearch,#productFilter').oninput=refreshProducts;
+
+/* ========= Expenses ========= */
+function refreshExpenses(){
+  const q=($('#expenseSearch').value||'').trim();
+  const rows = DB.expenses.filter(e=> (e.desc||'').includes(q) || (e.cat||'').includes(q) );
+  const tb = $('#expenseTable'); tb.innerHTML='';
+  let total=0;
+  rows.sort((a,b)=> new Date(b.date)-new Date(a.date)).forEach(e=>{
+    total += Number(e.amount||0);
+    const tr=document.createElement('tr');
+    tr.innerHTML = `<td>${new Date(e.date).toLocaleString('ar-IQ')}</td><td>${e.cat||'-'}</td><td>${e.desc||'-'}</td><td>${fmt(e.amount)} د.ع</td><td><button class="btn small danger" data-del="${e.id}">حذف</button></td>`;
+    tb.appendChild(tr);
+  });
+  $('#totalExpenses').textContent = fmt(total);
+  tb.querySelectorAll('[data-del]').forEach(b=>{
+    b.onclick=()=>{ if(confirm('حذف المصروف؟')){ DB.expenses = DB.expenses.filter(x=>x.id!==b.dataset.del); save(); } };
+  });
+}
+$('#addExpense').onclick=()=>{
+  const desc=$('#exDesc').value.trim(); const amount=Number($('#exAmt').value||0); const cat=$('#exCat').value.trim();
+  if(amount<=0){ alert('المبلغ غير صحيح'); return; }
+  const date = $('#exDate').value? new Date($('#exDate').value).toISOString(): todayISO();
+  DB.expenses.push({id:uid(), desc, amount, cat, date}); $('#exDesc').value=$('#exAmt').value=$('#exCat').value=''; $('#exDate').value='';
+  save();
+};
+$('#exportExpenses').onclick=()=> exportCSV('expenses.csv', DB.expenses.map(e=>({date:new Date(e.date).toLocaleString('ar-IQ'), category:e.cat||'', description:e.desc||'', amount:e.amount})));
+
+/* ========= Rooms & Sessions ========= */
+function refreshDevices(){
+  const q=($('#roomSearch').value||'').trim();
+  const tb=$('#devicesTable'); tb.innerHTML='';
+  DB.devices.filter(d=> d.name.includes(q) || d.type.includes(q)).forEach(d=>{
+    const active = DB.sessions.find(s=>s.deviceId===d.id && !s.end);
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td>${d.name}</td><td>${d.type}</td><td>${fmt(d.rate)} د.ع${d.cost?` <span class="muted">/ كلفة ${fmt(d.cost)}</span>`:''}</td>
+    <td>${active?'<span class="pill">نشطة</span>':'<span class="pill">جاهز</span>'}</td>
+    <td class="row">
+      ${active?`<button class="btn small danger" data-stop="${active.id}">إيقاف</button>`:`<button class="btn small" data-start="${d.id}">بدء جلسة</button>`}
+      <button class="btn small ghost" data-del="${d.id}">حذف</button>
+    </td>`;
+    tb.appendChild(tr);
+  });
+  tb.querySelectorAll('[data-start]').forEach(b=>{
+    b.onclick=()=>{ const d=DB.devices.find(x=>x.id===b.dataset.start); if(!d) return;
+      const s={id:uid(), deviceId:d.id, start: todayISO(), end:null, seconds:0, amount:0, cost:0, saleId:null};
+      DB.sessions.push(s); save();
+    };
+  });
+  tb.querySelectorAll('[data-stop]').forEach(b=>{ b.onclick=()=> stopSession(b.dataset.stop); });
+  tb.querySelectorAll('[data-del]').forEach(b=>{
+    b.onclick=()=>{ if(confirm('حذف الجهاز؟')){ const deviceId=b.dataset.del;
+      const hasActive = DB.sessions.some(s=>s.deviceId===deviceId && !s.end);
+      if(hasActive){ alert('لا يمكن حذف جهاز لديه جلسة نشطة'); return; }
+      DB.devices = DB.devices.filter(d=>d.id!==deviceId); save(); }
+    };
+  });
+  const tbA=$('#activeSessions'); tbA.innerHTML='';
+  DB.sessions.filter(s=>!s.end).forEach(s=>{
+    const d=DB.devices.find(x=>x.id===s.deviceId); const started=new Date(s.start);
+    const elapsedSec = Math.floor((Date.now()-Date.parse(s.start))/1000);
+    const hours = elapsedSec/3600;
+    const expected = Math.round(hours * (d?.rate||0));
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td>${d?.name||'—'}</td><td>${started.toLocaleTimeString('ar-IQ')}</td>
+      <td data-timer="${s.id}">--:--:--</td><td>${fmt(expected)} د.ع</td>
+      <td><button class="btn small danger" data-stop="${s.id}">إيقاف وتحويل لمبيعات</button></td>`;
+    tbA.appendChild(tr);
+  });
+  tbA.querySelectorAll('[data-stop]').forEach(b=> b.onclick=()=> stopSession(b.dataset.stop));
+  const tbE=$('#endedSessions'); tbE.innerHTML='';
+  const today = dateOnly(new Date());
+  DB.sessions.filter(s=>s.end && dateOnly(s.end)===today).sort((a,b)=> new Date(b.end)-new Date(a.end)).forEach(s=>{
+    const d=DB.devices.find(x=>x.id===s.deviceId);
+    const dur = formatDuration(s.seconds);
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td>${d?.name||'—'}</td><td>${dur}</td><td>${fmt(s.amount)} د.ع</td><td>${fmt(s.amount - (s.cost||0))} د.ع</td>`;
+    tbE.appendChild(tr);
+  });
+}
+function formatDuration(sec){
+  const h=String(Math.floor(sec/3600)).padStart(2,'0');
+  const m=String(Math.floor((sec%3600)/60)).padStart(2,'0');
+  const s=String(sec%60).padStart(2,'0');
+  return `${h}:${m}:${s}`;
+}
+setInterval(()=>{
+  $$('#activeSessions [data-timer]').forEach(td=>{
+    const id=td.getAttribute('data-timer'); const s=DB.sessions.find(x=>x.id===id); if(!s) return;
+    const sec = Math.floor((Date.now()-Date.parse(s.start))/1000);
+    td.textContent = formatDuration(sec);
+  });
+}, 1000);
+$('#addDevice').onclick=()=>{
+  const name=$('#devName').value.trim(); if(!name){alert('اسم الجهاز مطلوب');return;}
+  const dev={id:uid(), name, type:$('#devType').value, rate:Number($('#devRate').value||0), cost:Number($('#devCost').value||0)||0};
+  if(dev.rate<=0){ alert('ضع سعر ساعة صحيح'); return;}
+  DB.devices.push(dev); $('#devName').value=$('#devRate').value=$('#devCost').value=''; save();
+};
+function stopSession(sessionId){
+  const s=DB.sessions.find(x=>x.id===sessionId); if(!s) return;
+  const d=DB.devices.find(x=>x.id===s.deviceId);
+  s.end = todayISO();
+  s.seconds = Math.max(1, Math.floor((Date.parse(s.end)-Date.parse(s.start))/1000));
+  const hours = s.seconds/3600;
+  s.amount = Math.round(hours * (d?.rate||0));
+  s.cost = Math.round(hours * (d?.cost||0));
+  const method = prompt('طريقة الدفع للجلسة؟ (نقدًا/بطاقة/محفظة)', 'نقدًا') || 'نقدًا';
+  const sale={
+    id:uid(), date: todayISO(), type:'gaming',
+    items:[{name:`جلسة ${d?.name||'جهاز'}`, qty:1, unitPrice:s.amount, unitCost:s.cost, productId:null}],
+    subtotal:s.amount, discount:0, discountType:'none', total:s.amount, profit:(s.amount - s.cost),
+    paymentMethod: method, notes:`جلسة ${d?.name||''}`, invoiceNo: DB.invoiceSeq++
+  };
+  DB.sales.push(sale); s.saleId=sale.id; save();
+  printInvoice(sale);
+}
+
+/* ========= POS ========= */
+let cart=[];
+function renderPOS(){
+  const q = ($('#posSearch').value||'').trim();
+  const list = DB.products.filter(p=>p.active && (p.name.includes(q) || (p.desc||'').includes(q)));
+  const wrap = $('#posList'); wrap.innerHTML='';
+  list.forEach(p=>{
+    const card=document.createElement('div'); card.className='card';
+    card.innerHTML=`<div class="row"><strong>${p.name}</strong><span class="muted right">${fmt(p.price)} د.ع</span></div>
+    <div class="muted" style="font-size:12px">${p.desc||''}</div>
+    <div class="row" style="margin-top:6px"><button class="btn small" data-add="${p.id}">إضافة للسلة</button></div>`;
+    wrap.appendChild(card);
+  });
+  wrap.querySelectorAll('[data-add]').forEach(b=> b.onclick=()=> addToCart(b.dataset.add));
+  const tb=$('#cartTable'); tb.innerHTML='';
+  let subtotal=0, profit=0;
+  cart.forEach((it,i)=>{
+    const line=it.qty*it.unitPrice; subtotal+=line; profit+= it.qty*(it.unitPrice - (it.unitCost||0));
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td>${it.name}</td><td>${fmt(it.unitPrice)} د.ع</td>
+      <td><input type="number" min="1" value="${it.qty}" data-qty="${i}" style="width:90px"></td>
+      <td>${fmt(line)} د.ع</td>
+      <td><button class="btn small danger" data-rm="${i}">حذف</button></td>`;
+    tb.appendChild(tr);
+  });
+  tb.querySelectorAll('[data-qty]').forEach(inp=>{
+    inp.oninput=()=>{ const i=Number(inp.dataset.qty); cart[i].qty=Math.max(1, Number(inp.value||1)); renderPOS(); }
+  });
+  tb.querySelectorAll('[data-rm]').forEach(b=> b.onclick=()=>{ cart.splice(Number(b.dataset.rm),1); renderPOS(); });
+  const dType = $('#discountType').value; let dVal=Number($('#discountValue').value||0); if(dVal<0) dVal=0;
+  let discount=0;
+  if(dType==='flat') discount = Math.min(dVal, subtotal);
+  else if(dType==='percent') discount = Math.min(subtotal, Math.round(subtotal*(dVal/100)));
+  const total = Math.max(0, subtotal-discount);
+  $('#cartSubtotal').textContent=fmt(subtotal);
+  $('#cartDiscount').textContent=fmt(discount);
+  $('#cartTotal').textContent=fmt(total);
+  $('#cartProfit').textContent=fmt(Math.max(0, profit - (discount>0 ? (discount * (profit/subtotal||0)) : 0)));
+}
+function addToCart(productId){
+  const p = DB.products.find(x=>x.id===productId);
+  if(!p){ alert('المنتج غير موجود'); return; }
+  const idx = cart.findIndex(x=>x.productId===p.id);
+  if(idx>-1) cart[idx].qty++; else cart.push({productId:p.id, name:p.name, qty:1, unitPrice:p.price, unitCost:p.cost||0});
+  renderPOS();
+}
+$('#discountType,#discountValue,#posSearch').oninput=renderPOS;
+$('#clearCart').onclick=()=>{ cart=[]; renderPOS(); };
+$('#quickSellBtn').onclick=()=>{ $('nav button[data-target="pos"]').click(); $('#posSearch').focus(); };
+$('#checkout').onclick=()=>{
+  if(!cart.length){ alert('السلة فارغة'); return; }
+  const subtotal = cart.reduce((a,it)=>a+it.qty*it.unitPrice,0);
+  const profit = cart.reduce((a,it)=>a+it.qty*(it.unitPrice-(it.unitCost||0)),0);
+  const dType = $('#discountType').value; let dVal=Number($('#discountValue').value||0);
+  let discount=0; if(dType==='flat') discount=Math.min(dVal, subtotal); else if(dType==='percent') discount=Math.min(subtotal, Math.round(subtotal*(dVal/100)));
+  const total = Math.max(0, subtotal - discount);
+  const profitAfter = Math.max(0, profit - (discount>0 ? (discount * (profit/subtotal||0)) : 0));
+  const sale = {
+    id:uid(), date: todayISO(), type:'pos', items: structuredClone(cart),
+    subtotal, discount, discountType:dType, total, profit:profitAfter,
+    paymentMethod: $('#paymentMethod').value, notes: $('#posNotes').value.trim(), invoiceNo: DB.invoiceSeq++
+  };
+  DB.sales.push(sale); cart=[]; $('#discountValue').value=''; $('#discountType').value='none'; $('#posNotes').value='';
+  save(); printInvoice(sale);
+};
+
+/* ========= Reports ========= */
+function refreshReports(){
+  const from = $('#repFrom').value? new Date($('#repFrom').value): new Date('1970-01-01');
+  const to = $('#repTo').value? new Date($('#repTo').value+'T23:59:59'): new Date('2999-01-01');
+  const sales = DB.sales.filter(s=> new Date(s.date)>=from && new Date(s.date)<=to );
+  const expenses = DB.expenses.filter(e=> new Date(e.date)>=from && new Date(e.date)<=to );
+  const tbS=$('#repSales'); tbS.innerHTML='';
+  let sumSales=0, sumProfit=0;
+  sales.sort((a,b)=> new Date(b.date)-new Date(a.date)).forEach(s=>{
+    sumSales+=s.total; sumProfit+=s.profit;
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td>${new Date(s.date).toLocaleString('ar-IQ')}</td><td>${s.type==='gaming'?'جلسة ألعاب':'بيع POS'}</td>
+      <td>${fmt(s.total)} د.ع</td><td>${fmt(s.profit)} د.ع</td><td>${s.paymentMethod}</td>`;
+    tbS.appendChild(tr);
+  });
+  const tbE=$('#repExpenses'); tbE.innerHTML='';
+  let sumExp=0;
+  expenses.sort((a,b)=> new Date(b.date)-new Date(a.date)).forEach(e=>{
+    sumExp+=Number(e.amount||0);
+    const tr=document.createElement('tr'); tr.innerHTML=`<td>${new Date(e.date).toLocaleString('ar-IQ')}</td><td>${e.cat||'-'}</td><td>${e.desc||'-'}</td><td>${fmt(e.amount)} د.ع</td>`;
+    tbE.appendChild(tr);
+  });
+  $('#sumSales').textContent=fmt(sumSales);
+  $('#sumExp').textContent=fmt(sumExp);
+  $('#sumProfit').textContent=fmt(sumProfit - sumExp);
+  const stats={};
+  sales.forEach(s=> (s.items||[]).forEach(it=>{
+    if(!it.productId) return;
+    if(!stats[it.name]) stats[it.name]={qty:0,rev:0};
+    stats[it.name].qty += it.qty; stats[it.name].rev += it.qty*it.unitPrice;
+  }));
+  const list = Object.entries(stats).map(([name,v])=>({name,qty:v.qty,rev:v.rev})).sort((a,b)=>b.qty-a.qty);
+  const tbTop=$('#repTop'); tbTop.innerHTML='';
+  list.forEach(r=>{ const tr=document.createElement('tr'); tr.innerHTML=`<td>${r.name}</td><td>${fmt(r.qty)}</td><td>${fmt(r.rev)} د.ع</td>`; tbTop.appendChild(tr); });
+}
+$('#runReport').onclick=refreshReports;
+$('#exportSales').onclick=()=> exportCSV('sales.csv', DB.sales.map(s=>({date:new Date(s.date).toLocaleString('ar-IQ'), type:s.type, total:s.total, profit:s.profit, payment:s.paymentMethod, invoice:s.invoiceNo})));
+$('#exportAll').onclick=()=> download('backup.json', JSON.stringify(DB, null, 2));
+
+/* ========= Settings ========= */
+function loadSettings(){
+  $('#storeName').value = DB.storeName || '';
+  $('#storeNameHead').textContent = DB.storeName || 'متجري';
+}
+$('#saveSettings').onclick=()=>{ DB.storeName = $('#storeName').value.trim()||'متجري'; save(); };
+$('#backupJSON').onclick=()=> download('backup.json', JSON.stringify(DB, null, 2));
+$('#restoreJSON').onclick=()=>{
+  const f=$('#restoreFile').files[0]; if(!f){ alert('اختر ملف JSON'); return; }
+  const fr=new FileReader(); fr.onload=()=>{ try{ const obj=JSON.parse(fr.result); if(!obj || !obj.products) throw 0; localStorage.setItem(KEY, JSON.stringify(obj)); DB=load(); renderAll(); alert('تم الاسترجاع'); } catch{ alert('ملف غير صالح'); } };
+  fr.readAsText(f);
+};
+
+/* ========= Invoices Page (CRUD) ========= */
+let INV_EDIT_ID=null;
+function filterInvoices(){
+  const q = ($('#invSearch').value||'').trim();
+  const type = $('#invType').value||'all';
+  const pay = $('#invPay').value||'all';
+  const from = $('#invFrom').value? new Date($('#invFrom').value): new Date('1970-01-01');
+  const to = $('#invTo').value? new Date($('#invTo').value+'T23:59:59'): new Date('2999-01-01');
+  return DB.sales.filter(s=>{
+    if(type!=='all' && s.type!==type) return false;
+    if(pay!=='all' && s.paymentMethod!==pay) return false;
+    const d=new Date(s.date); if(d<from || d>to) return false;
+    if(!q) return true;
+    const inItems = (s.items||[]).some(it=> it.name.includes(q));
+    return String(s.invoiceNo).includes(q) || inItems || (s.notes||'').includes(q);
+  }).sort((a,b)=> new Date(b.date)-new Date(a.date));
+}
+function renderInvoices(){
+  const rows = filterInvoices();
+  $('#invCount').textContent = rows.length;
+  const tb = $('#invTable'); tb.innerHTML='';
+  rows.forEach((s,i)=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td>${s.invoiceNo}</td><td>${new Date(s.date).toLocaleString('ar-IQ')}</td><td>${s.type==='gaming'?'جلسة':'POS'}</td>
+      <td>${fmt(s.total)} د.ع</td><td>${fmt(s.profit)} د.ع</td><td>${s.paymentMethod}</td>
+      <td class="row">
+        <button class="btn small" data-view="${s.id}">عرض/تعديل</button>
+        <button class="btn small ghost" data-print="${s.id}">طباعة</button>
+        <button class="btn small danger" data-del="${s.id}">حذف</button>
+      </td>`;
+    tb.appendChild(tr);
+  });
+  tb.querySelectorAll('[data-view]').forEach(b=> b.onclick=()=> openInvoice(b.dataset.view));
+  tb.querySelectorAll('[data-print]').forEach(b=> b.onclick=()=>{ const s=DB.sales.find(x=>x.id===b.dataset.print); if(s) printInvoice(s); });
+  tb.querySelectorAll('[data-del]').forEach(b=> b.onclick=()=> deleteInvoice(b.dataset.del));
+}
+$('#invRun').onclick=renderInvoices;
+$('#invExportCSV').onclick=()=>{
+  const rows = filterInvoices().map(s=>({invoice:s.invoiceNo, date:new Date(s.date).toLocaleString('ar-IQ'), type:s.type, total:s.total, profit:s.profit, payment:s.paymentMethod, notes:s.notes||''}));
+  exportCSV('invoices.csv', rows);
+};
+$('#invExportJSON').onclick=()=>{
+  const rows = filterInvoices();
+  download('invoices.json', JSON.stringify(rows, null, 2));
+};
+
+/* ==== Invoice Modal Logic ==== */
+function openInvoice(id){
+  const s = DB.sales.find(x=>x.id===id); if(!s) return;
+  INV_EDIT_ID = id;
+  $('#invoiceModal').classList.add('active');
+  $('#invEditNo').value = s.invoiceNo;
+  $('#invEditType').value = s.type;
+  $('#invEditPay').value = s.paymentMethod;
+  // set datetime-local value
+  const d = new Date(s.date); const iso = new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);
+  $('#invEditDate').value = iso;
+  $('#invEditDiscType').value = s.discountType||'none';
+  $('#invEditDiscVal').value = s.discount||0;
+  $('#invEditNotes').value = s.notes||'';
+  renderInvItems(s.items||[]);
+  recalcInvEditor();
+}
+$('#closeInvoice').onclick=()=>{ $('#invoiceModal').classList.remove('active'); INV_EDIT_ID=null; };
+
+function renderInvItems(items){
+  const tb=$('#invItemsTbody'); tb.innerHTML='';
+  (items||[]).forEach((it,idx)=>{
+    const tr=document.createElement('tr'); tr.innerHTML=`
+      <td><input data-name="${idx}" value="${it.name||''}"></td>
+      <td><input type="number" data-price="${idx}" value="${it.unitPrice||0}"></td>
+      <td><input type="number" data-cost="${idx}" value="${it.unitCost||0}"></td>
+      <td><input type="number" data-qty="${idx}" value="${it.qty||1}" min="1"></td>
+      <td><span data-line="${idx}" class="pill">0</span></td>
+      <td><button class="btn small danger" data-rm="${idx}">حذف</button></td>`;
+    tb.appendChild(tr);
+  });
+  tb.querySelectorAll('[data-rm]').forEach(b=> b.onclick=()=>{
+    const s = DB.sales.find(x=>x.id===INV_EDIT_ID); if(!s) return;
+    s.items.splice(Number(b.dataset.rm),1); save(); openInvoice(INV_EDIT_ID);
+  });
+  ['name','price','cost','qty'].forEach(kind=>{
+    tb.querySelectorAll(`[data-${kind}]`).forEach(inp=> inp.oninput=()=>{
+      const s = DB.sales.find(x=>x.id===INV_EDIT_ID); if(!s) return;
+      const i=Number(inp.dataset[kind]);
+      if(kind==='name') s.items[i].name = inp.value;
+      if(kind==='price') s.items[i].unitPrice = Number(inp.value||0);
+      if(kind==='cost') s.items[i].unitCost = Number(inp.value||0);
+      if(kind==='qty') s.items[i].qty = Math.max(1, Number(inp.value||1));
+      save(); recalcInvEditor();
+    });
+  });
+  recalcInvEditor();
+}
+$('#invAddItem').onclick=()=>{
+  const s = DB.sales.find(x=>x.id===INV_EDIT_ID); if(!s) return;
+  (s.items = s.items||[]).push({name:'عنصر جديد', qty:1, unitPrice:0, unitCost:0, productId:null});
+  save(); renderInvItems(s.items);
+};
+
+function recalcInvEditor(){
+  const s = DB.sales.find(x=>x.id===INV_EDIT_ID); if(!s) return;
+  const subtotal = (s.items||[]).reduce((a,it)=>a + (it.qty||0)*(it.unitPrice||0), 0);
+  const profitGross = (s.items||[]).reduce((a,it)=>a + (it.qty||0)*((it.unitPrice||0)-(it.unitCost||0)), 0);
+  const dType = $('#invEditDiscType').value; let dVal=Number($('#invEditDiscVal').value||0);
+  let discount=0; if(dType==='flat') discount=Math.min(dVal, subtotal); else if(dType==='percent') discount=Math.min(subtotal, Math.round(subtotal*(dVal/100)));
+  const total=Math.max(0, subtotal-discount);
+  const profit=Math.max(0, profitGross - (discount>0 ? (discount * (profitGross/subtotal||0)) : 0));
+  $('#invEditSubtotal').textContent=fmt(subtotal);
+  $('#invEditDiscount').textContent=fmt(discount);
+  $('#invEditTotal').textContent=fmt(total);
+  $('#invEditProfit').textContent=fmt(profit);
+  // update live lines
+  $$('#invItemsTbody [data-line]').forEach(span=>{
+    const i=Number(span.dataset.line); const it=s.items[i]||{qty:0,unitPrice:0};
+    span.textContent = fmt((it.qty||0)*(it.unitPrice||0));
+  });
+  // write back to object (temporary, saved on Save button)
+}
+$('#invEditDiscType,#invEditDiscVal').oninput=recalcInvEditor;
+
+$('#invSave').onclick=()=>{
+  const i = DB.sales.findIndex(x=>x.id===INV_EDIT_ID); if(i<0) return;
+  const row = DB.sales[i];
+  // write header fields
+  const localVal = $('#invEditDate').value;
+  const asUTC = new Date(localVal? localVal : new Date());
+  row.date = new Date(asUTC.getTime() - asUTC.getTimezoneOffset()*60000).toISOString();
+  row.type = $('#invEditType').value;
+  row.paymentMethod = $('#invEditPay').value;
+  row.discountType = $('#invEditDiscType').value;
+  row.discount = Number($('#invEditDiscVal').value||0);
+  row.notes = $('#invEditNotes').value.trim();
+  // recompute totals & profit from items + discount
+  const subtotal = (row.items||[]).reduce((a,it)=>a + (it.qty||0)*(it.unitPrice||0), 0);
+  const profitGross = (row.items||[]).reduce((a,it)=>a + (it.qty||0)*((it.unitPrice||0)-(it.unitCost||0)), 0);
+  let discount=0; if(row.discountType==='flat') discount=Math.min(row.discount, subtotal);
+  else if(row.discountType==='percent') discount=Math.min(subtotal, Math.round(subtotal*(row.discount/100)));
+  row.subtotal = subtotal; row.total = Math.max(0, subtotal-discount);
+  row.profit = Math.max(0, profitGross - (discount>0 ? (discount * (profitGross/subtotal||0)) : 0));
+  // if changed type from gaming to pos (or vice versa), unlink session
+  if(row.type!=='gaming'){
+    const ses = DB.sessions.find(s=>s.saleId===row.id); if(ses){ ses.saleId=null; }
+  }
+  save(); alert('تم حفظ التعديلات'); renderInvoices(); // keep modal open
+};
+
+function deleteInvoice(id){
+  if(!confirm('هل أنت متأكد من حذف الفاتورة؟')) return;
+  // also remove linked session (if any)
+  const ses = DB.sessions.find(s=>s.saleId===id);
+  if(ses){ // keep the session but unlink, or remove? we'll remove session record for دقة
+    DB.sessions = DB.sessions.filter(s=>s.id!==ses.id);
+  }
+  DB.sales = DB.sales.filter(s=>s.id!==id);
+  save(); alert('تم حذف الفاتورة');
+}
+
+/* ========= CSV/Download Helpers ========= */
+function exportCSV(filename, rows){
+  if(!rows.length){ alert('لا توجد بيانات للتصدير'); return; }
+  const csv = [Object.keys(rows[0]||{x:''}).join(','), ...rows.map(r=>Object.values(r).map(x=> `"${String(x).replaceAll('"','""')}"`).join(','))].join('\n');
+  download(filename, csv);
+}
+function download(filename, content){
+  const blob = new Blob([content], {type:'application/octet-stream'});
+  const url = URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download=filename; a.click(); setTimeout(()=>URL.revokeObjectURL(url), 1000);
+}
+
+/* ========= Invoice Printing ========= */
+function printInvoice(sale){
+  const el = $('#printArea'); el.classList.remove('hidden'); el.innerHTML=`
+  <div style="max-width:380px;margin:20px auto;padding:16px;border:1px dashed #999;border-radius:10px;font-family:monospace;background:white;color:black">
+    <div style="text-align:center">
+      <div style="font-weight:800;font-size:18px">${DB.storeName||'متجري'}</div>
+      <div style="font-size:12px">فاتورة #${sale.invoiceNo}</div>
+      <div style="font-size:12px">${new Date(sale.date).toLocaleString('ar-IQ')}</div>
+      <hr>
+    </div>
+    <table style="width:100%; font-size:12px">
+      <thead><tr><th style="text-align:right">المنتج</th><th>سعر</th><th>كمية</th><th>إجمالي</th></tr></thead>
+      <tbody>
+        ${(sale.items||[]).map(it=> `<tr><td>${it.name}</td><td style="text-align:center">${fmt(it.unitPrice)}</td><td style="text-align:center">${it.qty}</td><td style="text-align:left">${fmt(it.qty*it.unitPrice)}</td></tr>`).join('')}
+      </tbody>
+    </table>
+    <hr>
+    <div style="display:flex;justify-content:space-between"><span>الإجمالي قبل الخصم</span><b>${fmt(sale.subtotal)} د.ع</b></div>
+    <div style="display:flex;justify-content:space-between"><span>الخصم</span><b>${fmt(sale.discount)} د.ع (${sale.discountType})</b></div>
+    <div style="display:flex;justify-content:space-between"><span>الإجمالي للدفع</span><b>${fmt(sale.total)} د.ع</b></div>
+    <div style="display:flex;justify-content:space-between"><span>طريقة الدفع</span><b>${sale.paymentMethod}</b></div>
+    <div style="display:flex;justify-content:space-between"><span>الربح</span><b>${fmt(sale.profit)} د.ع</b></div>
+    ${sale.notes?`<div style="margin-top:6px">ملاحظة: ${sale.notes}</div>`:''}
+    <hr>
+    <div style="text-align:center;font-size:12px">شكرًا لزيارتكم 🌟</div>
+  </div>`;
+  window.print();
+  setTimeout(()=>{ el.classList.add('hidden'); el.innerHTML=''; }, 300);
+}
+
+/* ========= Render All ========= */
+function renderAll(){
+  applyTheme();
+  refreshHeader();
+  dashboardKPIs();
+  dashboardTopProducts();
+  drawChart();
+  refreshProducts();
+  refreshExpenses();
+  refreshDevices();
+  renderPOS();
+  refreshReports();
+  renderInvoices();
+  loadSettings();
+  $('#paymentMethod').value = $('#paymentMethod').value || 'نقدًا';
+  $('#monthName').textContent = new Date().toLocaleDateString('ar-IQ',{month:'long', year:'numeric'});
+  $('#storeNameHead').textContent = DB.storeName || 'متجري';
+  if(!$('#repFrom').value){ const d=new Date(); d.setDate(d.getDate()-30); $('#repFrom').value=d.toISOString().slice(0,10); }
+  if(!$('#repTo').value){ $('#repTo').value=new Date().toISOString().slice(0,10); }
+  if(!$('#invFrom').value){ const d=new Date(); d.setDate(d.getDate()-7); $('#invFrom').value=d.toISOString().slice(0,10); }
+  if(!$('#invTo').value){ $('#invTo').value=new Date().toISOString().slice(0,10); }
+}
+renderAll();
+
+/* ========= Live search binding ========= */
+$('#searchTop').oninput=dashboardTopProducts;
+$('#productSearch').oninput=refreshProducts;
+$('#roomSearch').oninput=refreshDevices;
+$('#posSearch').oninput=renderPOS;
+$('#invSearch,#invType,#invPay').oninput=renderInvoices;
+
+/* ========= Seed Demo Data ========= */
+if(!localStorage.getItem(KEY+'-seeded')){
+  DB.products.push(
+    {id:uid(), name:'كابتشينو', desc:'كوب كابتشينو فاخر', price:3000, cost:1200, active:true},
+    {id:uid(), name:'برغر لحم', desc:'برغر سريعة', price:5000, cost:2800, active:true},
+    {id:uid(), name:'شيبس', desc:'سناكس', price:1500, cost:700, active:true},
+    {id:uid(), name:'عصير برتقال', desc:'طازج', price:2500, cost:900, active:true},
+    {id:uid(), name:'قهوة تركية', desc:'قهوة مرة', price:2000, cost:600, active:true}
+  );
+  DB.devices.push(
+    {id:uid(), name:'PS5-1', type:'PlayStation', rate:4000, cost:500},
+    {id:uid(), name:'PC-1', type:'كمبيوتر', rate:5000, cost:800}
+  );
+  // seed some sales
+  DB.sales.push(
+    {id:uid(), date: todayISO(), type:'pos', items:[{productId:null,name:'كابتشينو',qty:2,unitPrice:3000,unitCost:1200},{productId:null,name:'شيبس',qty:1,unitPrice:1500,unitCost:700}], subtotal:7500, discount:500, discountType:'flat', total:7000, profit:(2*(3000-1200)+1*(1500-700))-500*( (2*(3000-1200)+1*(1500-700))/7500 ), paymentMethod:'نقدًا', notes:'طلب تجربة', invoiceNo: DB.invoiceSeq++},
+    {id:uid(), date: todayISO(), type:'gaming', items:[{productId:null,name:'جلسة PS5-1',qty:1,unitPrice:4000,unitCost:500}], subtotal:4000, discount:0, discountType:'none', total:4000, profit:3500, paymentMethod:'بطاقة', notes:'ساعة واحدة', invoiceNo: DB.invoiceSeq++}
+  );
+  save();
+  localStorage.setItem(KEY+'-seeded','1');
+}
+</script>
+</body>
+</html>
 
